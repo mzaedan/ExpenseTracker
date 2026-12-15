@@ -1,0 +1,5 @@
+<Solution>
+  <Project Path="ExpenseTracker.Api/ExpenseTracker.Api.csproj" />
+  <Project Path="ExpenseTracker.Client/ExpenseTracker.Client.csproj" />
+  <Project Path="ExpenseTracker.Shared/ExpenseTracker.Shared.csproj" />
+</Solution>

@@ -1,0 +1,95 @@
+@page "/transactions/edit/{Id:int}"
+@inject ITransactionService TransactionService
+@inject ICategoryService CategoryService
+@inject NavigationManager Navigation
+
+<PageTitle>Edit Transaksi</PageTitle>
+<h3>Edit Transaksi</h3>
+
+@if (errorMessage != null)
+{
+    <div class="alert alert-danger">@errorMessage</div>
+}
+
+@if (isLoading)
+{
+    <p><em>Loading...</em></p>
+}
+else if (request == null)
+{
+    <p>Transaksi tidak ditemukan</p>
+    <a href="transactions" class="btn btn-secondary">Kembali</a>
+}
+else
+{
+    <TransactionForm Model="request"
+        Categories="categories"
+        IsSaving="isSaving"
+        OnValidSubmit="SubmitAsync" />
+}
+
+@code {
+    [Parameter] public int Id { get; set; }
+
+    private CreateTransactionRequest? request;
+    private List<CategoryResponse> categories = [];
+    private string? errorMessage;
+    private bool isLoading = true;
+    private bool isSaving;
+
+    protected override async Task OnInitializedAsync()
+    {
+        try
+        {
+            categories = await CategoryService.GetCategoriesAsync();
+            var transaction = await TransactionService.GetTransactionByIdAsync(Id);
+
+            if (transaction != null)
+            {
+                request = new CreateTransactionRequest
+                {
+                    Amount = transaction.Amount,
+                    Description = transaction.Description,
+                    Date = transaction.Date,
+                    CategoryId = transaction.CategoryId
+                };
+            }
+        }
+        catch (HttpRequestException ex)
+        {
+            errorMessage = ex.Message;
+        }
+        finally
+        {
+            isLoading = false;
+        }
+    }
+
+    private async Task SubmitAsync()
+    {
+        try
+        {
+            isSaving = true;
+            errorMessage = null;
+
+            var update = new UpdateTransactionRequest
+            {
+                Amount = request!.Amount,
+                Description = request.Description,
+                Date = request.Date,
+                CategoryId = request.CategoryId
+            };
+
+            await TransactionService.UpdateTransactionAsync(Id, update);
+            Navigation.NavigateTo("transactions");
+        }
+        catch (Exception ex) when (ex is ApplicationException or HttpRequestException)
+        {
+            errorMessage = ex.Message;
+        }
+        finally
+        {
+            isSaving = false;
+        }
+    }
+}

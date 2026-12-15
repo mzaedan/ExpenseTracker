@@ -1,0 +1,58 @@
+@page "/transactions/create"
+@inject ITransactionService TransactionService
+@inject ICategoryService CategoryService
+@inject NavigationManager Navigation
+
+<PageTitle>Tambah Transaksi</PageTitle>
+<h3>Tambah Transaksi</h3>
+
+@if (errorMessage != null)
+{
+    <div class="alert alert-danger">@errorMessage</div>
+}
+
+<TransactionForm Model="request"
+                 Categories="categories"
+                 IsSaving="isSaving"
+                 OnValidSubmit="SubmitAsync" />
+
+@code {
+    private CreateTransactionRequest request = new()
+    {
+        Date = DateOnly.FromDateTime(DateTime.Today)
+    };
+    private List<CategoryResponse> categories = [];
+    private string? errorMessage;
+    private bool isSaving;
+
+    protected override async Task OnInitializedAsync()
+    {
+        try
+        {
+            categories = await CategoryService.GetCategoriesAsync();
+        }
+        catch (HttpRequestException ex)
+        {
+            errorMessage = ex.Message;
+        }
+    }
+
+    private async Task SubmitAsync()
+    {
+        try
+        {
+            isSaving = true;
+            errorMessage = null;
+            await TransactionService.CreateTransactionAsync(request);
+            Navigation.NavigateTo("transactions");
+        }
+        catch (Exception ex) when (ex is ApplicationException or HttpRequestException)
+        {
+            errorMessage = ex.Message;
+        }
+        finally
+        {
+            isSaving = false;
+        }
+    }
+}

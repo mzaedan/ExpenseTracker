@@ -1,0 +1,159 @@
+@host = http://localhost:5107
+
+### Ambil semua kategori
+GET {{host}}/api/categories
+Accept: application/json
+
+### Ambil kategori berdasarkan id
+GET {{host}}/api/categories/1
+Accept: application/json
+
+### Tambah kategori
+POST {{host}}/api/categories
+Content-Type: application/json
+
+{
+  "name": "Makanan",
+  "type": 0
+}
+
+### Ubah kategori
+PUT {{host}}/api/categories/1
+Content-Type: application/json
+
+{
+  "id": 1,
+  "name": "Hosting",
+  "type": 0
+}
+
+### Hapus kategori
+DELETE {{host}}/api/categories/1
+
+################################################################
+# TRANSAKSI
+# Type kategori: 0 = Income, 1 = Expense
+# Jalankan berurutan dari atas. Pastikan kategori id 1 ada
+# (buat dulu lewat "Tambah kategori" di atas kalau belum).
+################################################################
+
+### Buat kategori Expense untuk tes transaksi
+# @name createCategory
+POST {{host}}/api/categories
+Content-Type: application/json
+
+{
+  "name": "Makan & Minum",
+  "type": 1
+}
+
+###
+@categoryId = {{createCategory.response.body.$.id}}
+
+### Tambah transaksi (berhasil, 201)
+# @name createTransaction
+POST {{host}}/api/transactions
+Content-Type: application/json
+
+{
+  "amount": 100000,
+  "description": "Nonton film + cemilan",
+  "date": "2026-10-15",
+  "categoryId": 2
+}
+
+###
+@transactionId = {{createTransaction.response.body.$.id}}
+
+### Ambil semua transaksi
+GET {{host}}/api/transactions
+Accept: application/json
+
+### Filter berdasarkan rentang tanggal
+GET {{host}}/api/transactions?from=2026-10-01&to=2026-10-31
+Accept: application/json
+
+### Filter berdasarkan kategori
+GET {{host}}/api/transactions?categoryId={{categoryId}}
+Accept: application/json
+
+### Filter kombinasi tanggal dan kategori
+GET {{host}}/api/transactions?from=2026-12-01&to=2026-12-31&categoryId={{categoryId}}
+Accept: application/json
+
+### Ambil transaksi berdasarkan id
+GET {{host}}/api/transactions/{{transactionId}}
+Accept: application/json
+
+### Ubah transaksi (berhasil, 200)
+PUT {{host}}/api/transactions/{{transactionId}}
+Content-Type: application/json
+
+{
+  "amount": 30000,
+  "description": "Makan siang + minum",
+  "date": "2026-12-13",
+  "categoryId": {{categoryId}}
+}
+
+### Hapus transaksi (berhasil, 204)
+DELETE {{host}}/api/transactions/{{transactionId}}
+
+################################################################
+# SKENARIO ERROR
+################################################################
+
+### Kategori tidak ada -> 400
+POST {{host}}/api/transactions
+Content-Type: application/json
+
+{
+  "amount": 25000,
+  "description": "Kategori tidak ada",
+  "date": "2026-12-13",
+  "categoryId": 9999
+}
+
+### Amount 0 -> 400 (validasi DTO)
+POST {{host}}/api/transactions
+Content-Type: application/json
+
+{
+  "amount": 0,
+  "description": "Amount nol",
+  "date": "2026-12-13",
+  "categoryId": {{categoryId}}
+}
+
+### Description kosong -> 400 (validasi DTO)
+POST {{host}}/api/transactions
+Content-Type: application/json
+
+{
+  "amount": 10000,
+  "description": "",
+  "date": "2026-12-13",
+  "categoryId": {{categoryId}}
+}
+
+### Rentang tanggal terbalik (from > to) -> 400
+GET {{host}}/api/transactions?from=2026-12-31&to=2026-12-01
+Accept: application/json
+
+### Ambil transaksi id tidak ada -> 404
+GET {{host}}/api/transactions/99999
+Accept: application/json
+
+### Ubah transaksi id tidak ada -> 404
+PUT {{host}}/api/transactions/99999
+Content-Type: application/json
+
+{
+  "amount": 10000,
+  "description": "Tidak ada",
+  "date": "2026-12-13",
+  "categoryId": {{categoryId}}
+}
+
+### Hapus transaksi id tidak ada -> 404
+DELETE {{host}}/api/transactions/99999

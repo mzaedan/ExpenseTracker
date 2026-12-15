@@ -1,0 +1,150 @@
+@page "/transactions"
+@inject ITransactionService TransactionService
+@inject ICategoryService CategoryService
+@inject IJSRuntime JS
+
+<PageTitle>Transaksi</PageTitle>
+
+<h3>Transaksi</h3>
+
+<a href="transactions/create" class="btn btn-primary mb-3">Tambah Transaksi</a>
+
+@if (errorMessage != null)
+{
+    <div class="alert alert-danger" role="alert">@errorMessage</div>
+}
+
+<div class="row g-2 mb-3">
+    <div class="col-md-3">
+        <label class="form-label">Dari</label>
+        <InputDate class="form-control" @bind-Value="from" />
+    </div>
+    <div class="col-md-3">
+        <label class="form-label">Sampai</label>
+        <InputDate class="form-control" @bind-Value="to" />
+    </div>
+    <div class="col-md-3">
+        <label class="form-label">Kategori</label>
+        <InputSelect class="form-select" @bind-Value="categoryId">
+            <option value="0">Semua</option>
+            @foreach (var category in categories)
+            {
+                <option value="@category.Id">@category.Name</option>
+            }
+        </InputSelect>
+    </div>
+    <div class="col-md-3 d-flex align-items-end gap-2">
+        <button class="btn btn-outline-primary" @onclick="LoadTransactionsAsync">Terapkan</button>
+        <button class="btn btn-outline-secondary" @onclick="ResetFilterAsync">Reset</button>
+    </div>
+</div>
+
+@if (transactions == null)
+{
+    <p><em>Loading...</em></p>
+}
+else if (transactions.Count == 0)
+{
+    <p>Belum ada transaksi.</p>
+}
+else
+{
+    <table class="table">
+        <thead>
+            <tr>
+                <th>Tanggal</th>
+                <th>Deskripsi</th>
+                <th>Kategori</th>
+                <th class="text-end">Jumlah</th>
+                <th class="ps-5">Aksi</th>
+            </tr>
+        </thead>
+        <tbody>
+            @foreach (var t in transactions)
+            {
+                var isIncome = t.CategoryType == nameof(CategoryType.Income);
+                <tr>
+                    <td>@t.Date.ToString("dd MMM yyyy")</td>
+                    <td>@t.Description</td>
+                    <td>@t.CategoryName</td>
+                    <td class="text-end @(isIncome ? "text-success" : "text-danger")">
+                        @(isIncome ? "+" : "-") @t.Amount.ToString("N0")
+                    </td>
+                    <td>
+                        <a href="transactions/edit/@t.Id" class="btn btn-sm btn-outline-primary">Edit</a>
+                        <button class="btn btn-sm btn-outline-danger" @onclick="() => DeleteAsync(t)">Hapus</button>
+                    </td>
+                </tr>
+            }
+        </tbody>
+    </table>
+}
+
+@code {
+    private List<TransactionResponse>? transactions;
+    private List<CategoryResponse> categories = [];
+    private string? errorMessage;
+
+    private DateOnly? from;
+    private DateOnly? to;
+    private int categoryId; // 0 = semua kategori
+
+    protected override async Task OnInitializedAsync()
+    {
+        try
+        {
+            categories = await CategoryService.GetCategoriesAsync();
+        }
+        catch (HttpRequestException ex)
+        {
+            errorMessage = ex.Message;
+        }
+
+        await LoadTransactionsAsync();
+    }
+
+    private async Task LoadTransactionsAsync()
+    {
+        try
+        {
+            errorMessage = null;
+            transactions = await TransactionService.GetTransactionsAsync(
+                from, to, categoryId == 0 ? null : categoryId);
+        }
+        catch (HttpRequestException ex)
+        {
+            errorMessage = ex.Message;
+            transactions ??= [];
+        }
+    }
+
+    private async Task ResetFilterAsync()
+    {
+        from = null;
+        to = null;
+        categoryId = 0;
+        await LoadTransactionsAsync();
+    }
+
+    private async Task DeleteAsync(TransactionResponse transaction)
+    {
+        var confirmed = await JS.InvokeAsync<bool>(
+            "confirm", $"Hapus transaksi '{transaction.Description}'?");
+
+        if (!confirmed)
+        {
+            return;
+        }
+
+        try
+        {
+            errorMessage = null;
+            await TransactionService.DeleteTransactionAsync(transaction.Id);
+            transactions?.Remove(transaction);
+        }
+        catch (Exception ex) when (ex is ApplicationException or HttpRequestException)
+        {
+            errorMessage = ex.Message;
+        }
+    }
+}

@@ -1,0 +1,40 @@
+@page "/categories/create"
+@inject ICategoryService CategoryService
+@inject NavigationManager Navigation
+
+<PageTitle>Tambah Kategori</PageTitle>
+<h3>Tambah Kategori</h3>
+
+@if (errorMessage != null)
+{
+    <div class="alert alert-danger">@errorMessage</div>
+}
+
+<CategoryForm Model="request"
+    IsSaving="isSaving"
+    OnValidSubmit="SubmitAsync" />
+
+@code {
+    private CreateCategoryRequest request = new();
+    private string? errorMessage;
+    private bool isSaving;
+
+    private async Task SubmitAsync()
+    {
+        try
+        {
+            isSaving = true;
+            errorMessage = null;
+            await CategoryService.CreateCategoryAsync(request);
+            Navigation.NavigateTo("categories");
+        }
+        catch (Exception ex) when (ex is ApplicationException or HttpRequestException)
+        {
+            errorMessage = ex.Message;
+        }
+        finally
+        {
+            isSaving = false;
+        }
+    }
+}

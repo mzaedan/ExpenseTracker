@@ -1,0 +1,43 @@
+@using ExpenseTracker.Shared
+
+@* Form bersama untuk Create dan Edit transaksi *@
+<EditForm Model="Model" OnValidSubmit="OnValidSubmit">
+    <DataAnnotationsValidator />
+    <ValidationSummary />
+
+    <div class="mb-3">
+        <label class="form-label">Tanggal</label>
+        <InputDate class="form-control" @bind-Value="Model.Date" />
+    </div>
+
+    <div class="mb-3">
+        <label class="form-label">Jumlah</label>
+        <InputNumber class="form-control" @bind-Value="Model.Amount" />
+    </div>
+
+    <div class="mb-3">
+        <label class="form-label">Deskripsi</label>
+        <InputText class="form-control" @bind-Value="Model.Description" />
+    </div>
+
+    <div class="mb-3">
+        <label class="form-label">Kategori</label>
+        <InputSelect class="form-select" @bind-Value="Model.CategoryId">
+            <option value="0">-- Pilih kategori --</option>
+            @foreach (var category in Categories)
+            {
+                <option value="@category.Id">@category.Name (@category.Type)</option>
+            }
+        </InputSelect>
+    </div>
+
+    <button type="submit" class="btn btn-primary" disabled="@IsSaving">Simpan</button>
+    <a href="transactions" class="btn btn-secondary">Batal</a>
+</EditForm>
+
+@code {
+    [Parameter, EditorRequired] public CreateTransactionRequest Model { get; set; } = default!;
+    [Parameter] public List<CategoryResponse> Categories { get; set; } = [];
+    [Parameter] public bool IsSaving { get; set; }
+    [Parameter] public EventCallback OnValidSubmit { get; set; }
+}

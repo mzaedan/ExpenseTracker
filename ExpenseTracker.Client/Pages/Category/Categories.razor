@@ -1,0 +1,101 @@
+@page "/categories"
+@using ExpenseTracker.Shared
+@inject ICategoryService CategoryService
+@inject IJSRuntime JS
+
+<PageTitle>Categories</PageTitle>
+
+<h3>Categories</h3>
+
+<a href="categories/create" class="btn btn-primary mb-3">Tambah Kategori</a>
+
+@if (errorMessage != null)
+{
+    <div class="alert alert-danger" role="alert">
+        @errorMessage
+    </div>
+}
+
+@if (categories == null)
+{
+    <p><em>Loading...</em></p>
+}
+else if (categories.Count == 0)
+{
+    <p>No categories found.</p>
+}
+else
+{
+    <table class="table">
+        <thead>
+            <tr>
+                <th>Name</th>
+                <th>Description</th>
+                <th>Action</th>
+            </tr>
+        </thead>
+        <tbody>
+            @foreach (var category in categories)
+            {
+                <tr>
+                    <td>@category.Name</td>
+                    <td>@category.Type</td>
+                    <td>
+                        <a href="categories/edit/@category.Id" class="btn btn-sm btn-outline-primary">
+                            Edit
+                        </a>
+                        <button class="btn btn-sm btn-outline-danger" @onclick="() => DeleteAsync(category)">Hapus</button>
+                    </td>
+                </tr>
+            }
+        </tbody>
+    </table>
+}
+
+@code
+{
+    private List<CategoryResponse>? categories;
+    private string? errorMessage;
+
+    protected override async Task OnInitializedAsync()
+    {
+        await LoadCategoriesAsync();
+    }
+
+    private async Task LoadCategoriesAsync()
+    {
+        try
+        {
+            errorMessage = null;
+            categories = await CategoryService.GetCategoriesAsync();
+        }
+        catch (HttpRequestException ex)
+        {
+            errorMessage = ex.Message;
+        }
+    }
+
+    private async Task DeleteAsync(CategoryResponse category)
+    {
+        var confirmed =  await JS.InvokeAsync<bool>(
+            "confirm", $"Hapus Kategori '{category.Name}'");
+
+        if(!confirmed)
+        {
+            return;
+        }
+
+        try
+        {
+            errorMessage = null;
+            await CategoryService.DeleteCategoryAsync(category.Id);
+            categories?.Remove(category);
+        }
+        catch (Exception ex) when (ex is ApplicationException or HttpRequestException)
+        {
+            errorMessage = ex.Message;
+        }
+    }
+}
+
+

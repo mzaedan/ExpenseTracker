@@ -1,0 +1,87 @@
+@page "/categories/edit/{Id:int}"
+@inject ICategoryService CategoryService
+@inject NavigationManager Navigation
+
+<PageTitle>Edit Kategori</PageTitle>
+<h3>Edit Kategori</h3>
+
+@if (errorMessage != null)
+{
+    <div class="alert alert-danger">@errorMessage</div>
+}
+
+@if (isLoading)
+{
+    <p><em>Loading...</em></p>
+}
+else if (request == null)
+{
+    <p>Kategori tidak ditemukan</p>
+    <a href="categories" class="btn btn-secondary">Kembali</a>
+}
+else
+{
+    <CategoryForm Model="request"
+        IsSaving="isSaving"
+        OnValidSubmit="SubmitAsync" />
+}
+
+@code {
+    [Parameter] public int Id { get; set; }
+
+    private CreateCategoryRequest? request;
+    private string? errorMessage;
+    private bool isLoading = true;
+    private bool isSaving;
+
+    protected override async Task OnInitializedAsync()
+    {
+        try
+        {
+            var category = await CategoryService.GetCategoryByIdAsync(Id);
+
+            if (category != null)
+            {
+                request = new CreateCategoryRequest
+                {
+                    Name = category.Name,
+                    Type = category.Type
+                };
+            }
+        }
+        catch (HttpRequestException ex)
+        {
+            errorMessage = ex.Message;
+        }
+        finally
+        {
+            isLoading = false;
+        }
+    }
+
+    private async Task SubmitAsync()
+    {
+        try
+        {
+            isSaving = true;
+            errorMessage = null;
+
+            var update = new UpdateCategoryRequest
+            {
+                Name = request!.Name,
+                Type = request.Type
+            };
+
+            await CategoryService.UpdateCategoryAsync(Id, update);
+            Navigation.NavigateTo("categories");
+        }
+        catch (Exception ex) when (ex is ApplicationException or HttpRequestException)
+        {
+            errorMessage = ex.Message;
+        }
+        finally
+        {
+            isSaving = false;
+        }
+    }
+}
