@@ -46,11 +46,6 @@ public class TransactionsController : ControllerBase
     [HttpPost]
     public async Task<ActionResult<TransactionResponse>> CreateTransaction(CreateTransactionRequest transactionRequest)
     {
-        if (!await _transactionService.CategoryExistsAsync(transactionRequest.CategoryId))
-        {
-            return BadRequest($"Category with ID {transactionRequest.CategoryId} does not exist.");
-        }
-
         var createdTransaction = await _transactionService.CreateTransactionAsync(transactionRequest);
         return CreatedAtAction(nameof(GetTransactionById), new { id = createdTransaction.Id }, createdTransaction);
     }
@@ -58,10 +53,6 @@ public class TransactionsController : ControllerBase
     [HttpPut("{id}")]
     public async Task<ActionResult<TransactionResponse>> UpdateTransaction(int id, UpdateTransactionRequest transactionRequest)
     {
-        if (!await _transactionService.CategoryExistsAsync(transactionRequest.CategoryId))
-        {
-            return BadRequest($"Category with ID {transactionRequest.CategoryId} does not exist.");
-        }
 
         var updatedTransaction = await _transactionService.UpdateTransactionAsync(id, transactionRequest);
         if (updatedTransaction == null)
@@ -81,5 +72,11 @@ public class TransactionsController : ControllerBase
             return NotFound();
         }
         return NoContent();
+    }
+
+    [HttpGet("count")]
+    public async Task<ActionResult<int>>GetCount()
+    {
+        return Ok(await _transactionService.CountAsync());
     }
 }

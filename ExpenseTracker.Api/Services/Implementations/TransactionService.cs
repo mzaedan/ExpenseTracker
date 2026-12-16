@@ -1,6 +1,8 @@
 using ExpenseTracker.Api.Data;
+using ExpenseTracker.Api.Exceptions;
 using ExpenseTracker.Api.Services.Interfaces;
 using ExpenseTracker.Shared;
+using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.EntityFrameworkCore;
 
 namespace ExpenseTracker.Api.Services.Implementations;
@@ -56,6 +58,8 @@ public class TransactionService : ITransactionService
 
     public async Task<TransactionResponse> CreateTransactionAsync(CreateTransactionRequest transactionRequest)
     {
+        await EnsureCategoryExistAsync(transactionRequest.CategoryId);
+
         var transaction = new Transaction
         {
             Amount = transactionRequest.Amount,
@@ -74,6 +78,8 @@ public class TransactionService : ITransactionService
 
     public async Task<TransactionResponse?> UpdateTransactionAsync(int id, UpdateTransactionRequest request)
     {
+        await EnsureCategoryExistAsync(request.CategoryId);
+
         var transaction = await _context.Transactions.FindAsync(id);
 
         if (transaction == null)
@@ -108,9 +114,19 @@ public class TransactionService : ITransactionService
         return true;
     }
 
-    public async Task<bool> CategoryExistsAsync(int categoryId)
+    // public async Task<bool> CategoryExistsAsync(int categoryId)
+    // {
+    //     return await _context.Categories.AnyAsync(c => c.Id == categoryId);
+    // }
+
+    private async Task EnsureCategoryExistAsync(int categoryId)
     {
-        return await _context.Categories.AnyAsync(c => c.Id == categoryId);
+        var exist = await _context.Categories.AnyAsync(c => c.Id == categoryId);
+
+        if(!exist)
+        {
+            throw new BadRequestException($"Category with ID {categoryId} does not exist");
+        }
     }
 
     private static TransactionResponse ToResponse(Transaction transaction)
@@ -127,6 +143,11 @@ public class TransactionService : ITransactionService
             CategoryType = transaction.Category?.Type.ToString() ?? string.Empty
 
         };
+    }
+
+    public async Task<int> CountAsync()
+    {
+        return await _context.Transactions.CountAsync();
     }
     
 

@@ -13,5 +13,7 @@ public interface ITransactionService
    Task<TransactionResponse?> UpdateTransactionAsync(int id, UpdateTransactionRequest transactionRequest);
 
     Task<bool> DeleteTransactionAsync(int id);
-    Task<bool> CategoryExistsAsync(int categoryId);
+    
+    // Task<bool> CategoryExistsAsync(int categoryId);
+    Task<int> CountAsync();
 }

@@ -69,6 +69,10 @@ Content-Type: application/json
 GET {{host}}/api/transactions
 Accept: application/json
 
+### Hitung jumlah transaksi
+GET {{host}}/api/transactions/count
+Accept: application/json
+
 ### Filter berdasarkan rentang tanggal
 GET {{host}}/api/transactions?from=2026-10-01&to=2026-10-31
 Accept: application/json
@@ -157,3 +161,47 @@ Content-Type: application/json
 
 ### Hapus transaksi id tidak ada -> 404
 DELETE {{host}}/api/transactions/99999
+
+
+################################################################
+# TES ERROR HANDLING
+# Jalankan berurutan dari atas, satu per satu.
+################################################################
+
+### T1. Buat kategori khusus tes
+# @name testCategory
+POST {{host}}/api/categories
+Content-Type: application/json
+
+{
+  "name": "Kategori Tes Hapus",
+  "type": 1
+}
+
+###
+@testCategoryId = {{testCategory.response.body.$.id}}
+
+### T2. Buat transaksi yang memakai kategori itu
+POST {{host}}/api/transactions
+Content-Type: application/json
+
+{
+  "amount": 15000,
+  "description": "Transaksi penahan kategori",
+  "date": "2026-12-13",
+  "categoryId": {{testCategoryId}}
+}
+
+### T3. Hapus kategori yang masih dipakai -> hasilnya?
+DELETE {{host}}/api/categories/{{testCategoryId}}
+
+### T4. Kategori tidak ada -> hasilnya?
+POST {{host}}/api/transactions
+Content-Type: application/json
+
+{
+  "amount": 25000,
+  "description": "Kategori tidak ada",
+  "date": "2026-12-13",
+  "categoryId": 9999
+}

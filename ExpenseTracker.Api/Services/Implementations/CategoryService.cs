@@ -1,7 +1,9 @@
 using ExpenseTracker.Api.Data;
+using ExpenseTracker.Api.Exceptions;
 using ExpenseTracker.Api.Services.Interfaces;
 using ExpenseTracker.Shared;
 using Microsoft.EntityFrameworkCore;
+
 
 namespace ExpenseTracker.Api.Services.Implementations;
 
@@ -77,6 +79,15 @@ public class CategoryService : ICategoryService
        {
            return false;
        }
+
+       var isUsed = await _context.Transactions.AnyAsync(t => t.CategoryId == id);
+
+       if (isUsed)
+        {
+            throw new ConflictException(
+                $"Kategori '{category.Name} Masih dipakai oleh transaksi dan tidak bisa dihapus'"
+            );
+        }
 
        _context.Categories.Remove(category);
        await _context.SaveChangesAsync();
