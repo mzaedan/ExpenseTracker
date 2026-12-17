@@ -85,7 +85,7 @@ public class CategoryService : ICategoryService
        if (isUsed)
         {
             throw new ConflictException(
-                $"Kategori '{category.Name} Masih dipakai oleh transaksi dan tidak bisa dihapus'"
+                $"Kategori '{category.Name}' masih dipakai oleh transaksi dan tidak bisa dihapus."
             );
         }
 
