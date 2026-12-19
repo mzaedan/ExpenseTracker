@@ -10,6 +10,8 @@ public class TransactionResponse
 
     public string Description { get; set; } = string.Empty;
 
+    public string? Note { get; set; }
+    
     public DateOnly Date { get; set; }
 
     public DateTime CreatedAt { get; set; }

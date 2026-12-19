@@ -12,6 +12,9 @@ public class Transaction
     [Required, MaxLength(200)]
     public string Description { get; set; } = string.Empty;
 
+    [MaxLength(500)]
+    public string? Note { get; set; }
+
     // Tanggal transaksi yang dipilih user (tanpa jam)
     public DateOnly Date { get; set; }
 

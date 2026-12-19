@@ -43,7 +43,7 @@ POST {{host}}/api/categories
 Content-Type: application/json
 
 {
-  "name": "Makan & Minum",
+  "name": "Tes Kategori",
   "type": 1
 }
 
@@ -58,8 +58,21 @@ Content-Type: application/json
 {
   "amount": 100000,
   "description": "Nonton film + cemilan",
+  "note": "Test Note",
   "date": "2026-10-15",
-  "categoryId": 2
+  "categoryId": {{categoryId}}
+}
+
+### Tes: note 501 karakter harus ditolak
+POST {{host}}/api/transactions
+Content-Type: application/json
+
+{
+  "amount": 1000,
+  "description": "Tes batas note",
+  "note": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+  "date": "2026-12-19",
+  "categoryId": 10
 }
 
 ###
@@ -96,6 +109,7 @@ Content-Type: application/json
 {
   "amount": 30000,
   "description": "Makan siang + minum",
+  "note" : "Tes Note 222",
   "date": "2026-12-13",
   "categoryId": {{categoryId}}
 }
@@ -157,6 +171,42 @@ Content-Type: application/json
   "description": "Tidak ada",
   "date": "2026-12-13",
   "categoryId": {{categoryId}}
+}
+
+### 1. GET sebelum PUT
+GET {{host}}/api/transactions/9
+
+### 2. PUT tanpa note
+PUT {{host}}/api/transactions/9
+Content-Type: application/json
+
+{
+  "amount": 100000,
+  "description": "Nonton film + cemilan",
+  "date": "2026-10-15",
+  "categoryId": 10
+}
+
+### D1: PUT id tidak ada + kategori tidak ada
+PUT {{host}}/api/transactions/99999
+Content-Type: application/json
+
+{
+  "amount": 1000,
+  "description": "Tes",
+  "date": "2026-12-19",
+  "categoryId": 99999
+}
+
+### D2: PUT dengan categoryId 0
+PUT {{host}}/api/transactions/9
+Content-Type: application/json
+
+{
+  "amount": 1000,
+  "description": "Tes",
+  "date": "2026-12-19",
+  "categoryId": 0
 }
 
 ### Hapus transaksi id tidak ada -> 404

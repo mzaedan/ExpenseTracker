@@ -2,7 +2,6 @@ using ExpenseTracker.Api.Data;
 using ExpenseTracker.Api.Exceptions;
 using ExpenseTracker.Api.Services.Interfaces;
 using ExpenseTracker.Shared;
-using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.EntityFrameworkCore;
 
 namespace ExpenseTracker.Api.Services.Implementations;
@@ -65,7 +64,8 @@ public class TransactionService : ITransactionService
             Amount = transactionRequest.Amount,
             Date = transactionRequest.Date,
             CategoryId = transactionRequest.CategoryId,
-            Description = transactionRequest.Description
+            Description = transactionRequest.Description,
+            Note = transactionRequest.Note
         };
 
         _context.Transactions.Add(transaction);
@@ -78,19 +78,20 @@ public class TransactionService : ITransactionService
 
     public async Task<TransactionResponse?> UpdateTransactionAsync(int id, UpdateTransactionRequest request)
     {
-        await EnsureCategoryExistAsync(request.CategoryId);
-
         var transaction = await _context.Transactions.FindAsync(id);
 
         if (transaction == null)
         {
             return null;
         }
+        
+        await EnsureCategoryExistAsync(request.CategoryId);
 
         transaction.Amount = request.Amount;
         transaction.Date = request.Date;
         transaction.CategoryId = request.CategoryId;
         transaction.Description = request.Description;
+        transaction.Note = request.Note;
 
         await _context.SaveChangesAsync();
 
@@ -140,8 +141,8 @@ public class TransactionService : ITransactionService
             CreatedAt = transaction.CreatedAt,
             CategoryId = transaction.CategoryId,
             CategoryName = transaction.Category?.Name ?? string.Empty,
-            CategoryType = transaction.Category?.Type.ToString() ?? string.Empty
-
+            CategoryType = transaction.Category?.Type.ToString() ?? string.Empty,
+            Note = transaction.Note
         };
     }
 
