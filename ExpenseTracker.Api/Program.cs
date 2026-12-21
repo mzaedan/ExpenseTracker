@@ -1,9 +1,16 @@
+using System.Text;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
+using Microsoft.AspNetCore.Authentication.JwtBearer;
+using Microsoft.IdentityModel.Tokens;
+using Microsoft.OpenApi;
 using ExpenseTracker.Api.Data;
 using ExpenseTracker.Api.Services.Implementations;
 using ExpenseTracker.Api.Services.Interfaces;
 using ExpenseTracker.Api.Exceptions;
-
+using ExpenseTracker.Api.Entities;
+using ExpenseTracker.Api.Services;
+using System.Reflection.Metadata;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -20,10 +27,27 @@ builder.Services.AddDbContext<AppDbContext>(options =>
     
 builder.Services.AddScoped<ICategoryService, CategoryService>();
 builder.Services.AddScoped<ITransactionService, TransactionService>();
+builder.Services.AddScoped<TokenService>();
 
 
 builder.Services.AddEndpointsApiExplorer();
-builder.Services.AddSwaggerGen();
+builder.Services.AddSwaggerGen( o =>
+{
+    o.AddSecurityDefinition("Bearer", new OpenApiSecurityScheme
+    {
+        Type = SecuritySchemeType.Http,
+        Scheme = "bearer",
+        BearerFormat = "JWT",
+        Description = "Tempel Token JWT hasil Login (tanpa Kata 'Bearer')"
+        
+    });
+
+    o.AddSecurityRequirement(document => new OpenApiSecurityRequirement
+    {
+        [new OpenApiSecuritySchemeReference("Bearer", document)] = []
+    });
+}
+);
 
 builder.Services.AddCors(options =>
 {
@@ -33,6 +57,32 @@ builder.Services.AddCors(options =>
         .AllowAnyMethod());
 });
 
+builder.Services.AddIdentityCore<AppUser>(o =>
+{
+    o.Password.RequiredLength = 8;
+    o.User.RequireUniqueEmail = true;   
+}).AddEntityFrameworkStores<AppDbContext>();
+
+builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
+.AddJwtBearer(
+    o =>
+    {
+        o.TokenValidationParameters =  new TokenValidationParameters
+        {
+            ValidateIssuer = true,
+            ValidateAudience = true,
+            ValidateLifetime = true,
+            ValidateIssuerSigningKey = true,
+            ValidIssuer = builder.Configuration["Jwt:Issuer"],
+            ValidAudience = builder.Configuration["Jwt:Audience"],
+            IssuerSigningKey = new SymmetricSecurityKey(
+                Encoding.UTF8.GetBytes(builder.Configuration["Jwt:Key"]!)
+            )
+        };
+    }
+);
+
+builder.Services.AddAuthorization();
 
 var app = builder.Build();
 
@@ -48,6 +98,8 @@ if (app.Environment.IsDevelopment())
 app.UseHttpsRedirection();
 
 app.UseCors("Client");
+
+app.UseAuthentication();
 
 app.UseAuthorization();
 
