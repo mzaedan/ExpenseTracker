@@ -15,11 +15,12 @@ public class TransactionService : ITransactionService
         _context = context;
     }
 
-    public async Task<List<TransactionResponse>> GetAllAsync(DateOnly? from, DateOnly? to, int? categoryId)
+    public async Task<List<TransactionResponse>> GetAllAsync(string userId, DateOnly? from, DateOnly? to, int? categoryId)
     {
         var query = _context.Transactions
         .AsNoTracking()
         .Include(t => t.Category)
+        .Where(t => t.UserId == userId)
         .AsQueryable();
 
         if (from.HasValue)
@@ -45,22 +46,23 @@ public class TransactionService : ITransactionService
         return transactions.Select(ToResponse).ToList();
     }
 
-    public async Task<TransactionResponse?> GetTransactionByIdAsync(int id)
+    public async Task<TransactionResponse?> GetTransactionByIdAsync(string userId, int id)
     {
         var transaction = await _context.Transactions
             .AsNoTracking()
             .Include(t => t.Category)
-            .FirstOrDefaultAsync(t => t.Id == id);
+            .FirstOrDefaultAsync(t => t.Id == id && t.UserId == userId);
 
         return transaction == null ? null : ToResponse(transaction);
     }
 
-    public async Task<TransactionResponse> CreateTransactionAsync(CreateTransactionRequest transactionRequest)
+    public async Task<TransactionResponse> CreateTransactionAsync(string userId, CreateTransactionRequest transactionRequest)
     {
-        await EnsureCategoryExistAsync(transactionRequest.CategoryId);
+        await EnsureCategoryExistAsync(userId, transactionRequest.CategoryId);
 
         var transaction = new Transaction
         {
+            UserId = userId,
             Amount = transactionRequest.Amount,
             Date = transactionRequest.Date,
             CategoryId = transactionRequest.CategoryId,
@@ -76,16 +78,17 @@ public class TransactionService : ITransactionService
         return ToResponse(transaction);
     }
 
-    public async Task<TransactionResponse?> UpdateTransactionAsync(int id, UpdateTransactionRequest request)
+    public async Task<TransactionResponse?> UpdateTransactionAsync(string userId, int id, UpdateTransactionRequest request)
     {
-        var transaction = await _context.Transactions.FindAsync(id);
+       var transaction = await _context.Transactions
+       .FirstOrDefaultAsync(t => t.Id == id && t.UserId == userId);
 
         if (transaction == null)
         {
             return null;
         }
         
-        await EnsureCategoryExistAsync(request.CategoryId);
+        await EnsureCategoryExistAsync(userId, request.CategoryId);
 
         transaction.Amount = request.Amount;
         transaction.Date = request.Date;
@@ -100,9 +103,9 @@ public class TransactionService : ITransactionService
         return ToResponse(transaction);
     }
 
-    public async Task<bool> DeleteTransactionAsync(int id)
+    public async Task<bool> DeleteTransactionAsync(string userId, int id)
     {
-        var transaction = await _context.Transactions.FindAsync(id);
+        var transaction = await _context.Transactions.FirstOrDefaultAsync(t => t.Id == id && t.UserId == userId);
 
         if (transaction == null)
         {
@@ -120,9 +123,9 @@ public class TransactionService : ITransactionService
     //     return await _context.Categories.AnyAsync(c => c.Id == categoryId);
     // }
 
-    private async Task EnsureCategoryExistAsync(int categoryId)
+    private async Task EnsureCategoryExistAsync(string userId, int categoryId)
     {
-        var exist = await _context.Categories.AnyAsync(c => c.Id == categoryId);
+        var exist = await _context.Categories.AnyAsync(c => c.Id == categoryId && c.UserId == userId);
 
         if(!exist)
         {
@@ -146,9 +149,9 @@ public class TransactionService : ITransactionService
         };
     }
 
-    public async Task<int> CountAsync()
+    public async Task<int> CountAsync(string userId)
     {
-        return await _context.Transactions.CountAsync();
+        return await _context.Transactions.CountAsync(t => t.UserId == userId);
     }
     
 

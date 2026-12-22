@@ -16,8 +16,12 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : IdentityDbCo
 
         modelBuilder.Entity<Category>(e =>
         {
-            e.HasIndex(c => c.Name).IsUnique();
-            e.Property(c => c.Type).HasConversion<int>();
+           e.HasIndex(c => new { c.UserId, c.Name }).IsUnique();
+           e.Property(c =>c.Type).HasConversion<int>();
+           e.HasOne<AppUser>()
+            .WithMany()
+            .HasForeignKey(c => c.UserId)
+            .OnDelete(DeleteBehavior.Cascade);
         });
 
         modelBuilder.Entity<Transaction>(e =>
@@ -28,6 +32,10 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : IdentityDbCo
                 .WithMany()
                 .HasForeignKey(t => t.CategoryId)
                 .OnDelete(DeleteBehavior.Restrict);
+            e.HasOne<AppUser>()
+                .WithMany()
+                .HasForeignKey(t => t.UserId)
+                .OnDelete(DeleteBehavior.Cascade);
             
         });
     }

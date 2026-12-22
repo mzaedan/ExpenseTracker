@@ -16,10 +16,11 @@ public class CategoryService : ICategoryService
        _context = context;
    }
 
-   public async Task<List<CategoryResponse>> GetAllAsync()
+   public async Task<List<CategoryResponse>> GetAllAsync(string userId)
    {
        return await _context.Categories
        .AsNoTracking()
+       .Where(c => c.UserId == userId)
        .OrderBy(c => c.Name)
        .Select(c => new CategoryResponse
        {
@@ -30,11 +31,11 @@ public class CategoryService : ICategoryService
        .ToListAsync();
    }
 
-   public async Task<CategoryResponse?> GetCategoryByIdAsync(int id)
+   public async Task<CategoryResponse?> GetCategoryByIdAsync(string userId, int id)
    {
        return await _context.Categories
        .AsNoTracking()
-       .Where(c => c.Id == id)
+       .Where(c => c.Id == id && c.UserId == userId)
        .Select(c => new CategoryResponse
        {
            Id = c.Id,
@@ -44,10 +45,11 @@ public class CategoryService : ICategoryService
        .FirstOrDefaultAsync(c => c.Id == id);
    }
 
-   public async Task<CategoryResponse> CreateCategoryAsync(CreateCategoryRequest request)
+   public async Task<CategoryResponse> CreateCategoryAsync(string userId, CreateCategoryRequest request)
    {
       var category = new Category
-      {
+       {
+           UserId = userId,
            Name = request.Name,
            Type = request.Type
        };
@@ -57,32 +59,30 @@ public class CategoryService : ICategoryService
        return ToResponse(category);
    }
 
-   public async Task<CategoryResponse?> UpdateCategoryAsync(int id, UpdateCategoryRequest request)
+   public async Task<CategoryResponse?> UpdateCategoryAsync(string userId, int id, UpdateCategoryRequest request)
    {
-       var category = await _context.Categories.FindAsync(id);
-       if (category == null)
-       {
-           return null;
-       }
+       var category = await _context.Categories.FirstOrDefaultAsync(c => c.Id == id && c.UserId == userId);
+
+       if(category == null) return null;
 
        category.Name = request.Name;
        category.Type = request.Type;
 
        await _context.SaveChangesAsync();
-       return ToResponse(category);
+       return ToResponse(category);       
    }
 
-   public async Task<bool> DeleteCategoryAsync(int id)
+   public async Task<bool> DeleteCategoryAsync(string userId, int id)
    {
-       var category = await _context.Categories.FindAsync(id);
+       var category = await _context.Categories.FirstOrDefaultAsync(c => c.Id == id && c.UserId == userId);
+
        if (category == null)
        {
            return false;
        }
 
-       var isUsed = await _context.Transactions.AnyAsync(t => t.CategoryId == id);
 
-       if (isUsed)
+       if (await _context.Transactions.AnyAsync(t => t.CategoryId == id))
         {
             throw new ConflictException(
                 $"Kategori '{category.Name}' masih dipakai oleh transaksi dan tidak bisa dihapus."
@@ -94,10 +94,10 @@ public class CategoryService : ICategoryService
        return true;
    }
 
-   public async Task<bool> NameExistsAsync(string name, int? excludeId = null)
+   public async Task<bool> NameExistsAsync(string userId, string name, int? excludeId = null)
    {
        return await _context.Categories
-       .AnyAsync(c => c.Name == name && (excludeId == null || c.Id != excludeId));
+       .AnyAsync(c=> c.UserId == userId && c.Name == name && (excludeId == null || c.Id != excludeId));
    }
 
    private static CategoryResponse ToResponse(Category c) => new()

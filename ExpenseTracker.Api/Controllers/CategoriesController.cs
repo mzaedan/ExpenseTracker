@@ -2,6 +2,7 @@ using ExpenseTracker.Api.Services.Interfaces;
 using ExpenseTracker.Shared;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using System.Security.Claims;
 
 namespace ExpenseTracker.Api.Controllers;
 [Authorize]
@@ -12,6 +13,8 @@ public class CategoriesController : ControllerBase
 {
     private readonly ICategoryService _categoryService;
 
+    private string UserId => User.FindFirstValue(ClaimTypes.NameIdentifier)!;
+
     public CategoriesController(ICategoryService categoryService)
     {
         _categoryService = categoryService;
@@ -20,13 +23,13 @@ public class CategoriesController : ControllerBase
     [HttpGet]
     public async Task<ActionResult<List<CategoryResponse>>> GetAll()
     {
-        return Ok(await _categoryService.GetAllAsync());
+        return Ok(await _categoryService.GetAllAsync(UserId));
     }
 
     [HttpGet("{id}")]
     public async Task<ActionResult<CategoryResponse>> GetById(int id)
     {
-        var category = await _categoryService.GetCategoryByIdAsync(id);
+        var category = await _categoryService.GetCategoryByIdAsync(UserId, id);
         if (category == null)
         {
             return NotFound();
@@ -37,24 +40,24 @@ public class CategoriesController : ControllerBase
     [HttpPost]
     public async Task<ActionResult<CategoryResponse>> Create(CreateCategoryRequest request)
     {
-        if (await _categoryService.NameExistsAsync(request.Name))
+        if (await _categoryService.NameExistsAsync(UserId, request.Name))
         {
             return Conflict($"Kategori '{request.Name}' sudah ada.");
         }
 
-        var createdCategory = await _categoryService.CreateCategoryAsync(request);
+        var createdCategory = await _categoryService.CreateCategoryAsync(UserId, request);
         return CreatedAtAction(nameof(GetById), new { id = createdCategory.Id }, createdCategory);
     }
 
     [HttpPut("{id}")]
     public async Task<ActionResult<CategoryResponse>> Update(int id, UpdateCategoryRequest request)
     {
-        if (await _categoryService.NameExistsAsync(request.Name, excludeId: id))
+        if (await _categoryService.NameExistsAsync(UserId, request.Name, excludeId: id))
         {
             return Conflict($"Kategori '{request.Name}' sudah ada.");
         }
 
-        var updatedCategory = await _categoryService.UpdateCategoryAsync(id, request);
+        var updatedCategory = await _categoryService.UpdateCategoryAsync(UserId, id, request);
         if (updatedCategory == null)
         {
             return NotFound();
@@ -65,7 +68,7 @@ public class CategoriesController : ControllerBase
     [HttpDelete("{id:int}")]
     public async Task<ActionResult> Delete(int id)
     {
-       var deleted = await _categoryService.DeleteCategoryAsync(id);
+       var deleted = await _categoryService.DeleteCategoryAsync(UserId, id);
         if (!deleted)
         {
             return NotFound();

@@ -6,6 +6,8 @@ public class Transaction
 {
     public int Id { get; set; }
 
+    public string UserId { get; set; } = string.Empty;
+
     [Range(0.01, double.MaxValue)]
     public decimal Amount { get; set; }
 
