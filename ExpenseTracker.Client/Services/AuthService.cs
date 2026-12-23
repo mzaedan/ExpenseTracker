@@ -1,0 +1,22 @@
+using System.Net;
+using System.Net.Http.Json;
+using ExpenseTracker.Shared;
+
+namespace ExpenseTracker.Client.Services;
+
+public class AuthService(HttpClient http, TokenStore tokenStore)
+{
+    public async Task<bool> LoginAsync(LoginRequest request)
+    {
+        var response = await http.PostAsJsonAsync("api/auth/login", request);
+
+        if(response.StatusCode == HttpStatusCode.Unauthorized)
+        return false;
+
+        response.EnsureSuccessStatusCode();
+
+        var auth = await response.Content.ReadFromJsonAsync<AuthResponse>();
+        await tokenStore.SetAsync(auth!.Token);
+        return true;
+    }
+}

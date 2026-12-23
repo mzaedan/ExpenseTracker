@@ -1,0 +1,40 @@
+@page "/login"
+@inject AuthService Auth
+@inject NavigationManager Nav
+
+<h1>Login</h1>
+
+@if (error is not null)
+{
+    <div class="alert alert-danger">@error</div>
+}
+
+<EditForm model="model" OnValidSubmit="SubmitAsync">
+    <DataAnnotationsValidator />
+    <div class="mb-3">
+        <label class="form-label">Email</label>
+        <InputText class="form-control" @bind-Value="model.Email" />
+        <ValidationMessage For="() => model.Email" />
+    </div>
+    <div class="mb-3">
+        <label class="form-label">Password</label>
+        <InputText type="password" class="form-control" @bind-Value="model.Password" />
+        <ValidationMessage For="() => model.Password" />
+    </div>
+
+    <button type="submit" class="btn btn-primary">Masuk</button>
+</EditForm>
+
+@code {
+    private LoginRequest model = new();
+    private string? error;
+
+    private async Task SubmitAsync()
+    {
+        error = null;
+        if (await Auth.LoginAsync(model))
+            Nav.NavigateTo("/");
+        else
+            error = "Email atau password salah.";
+    }
+}
