@@ -4,7 +4,7 @@ using ExpenseTracker.Shared;
 
 namespace ExpenseTracker.Client.Services;
 
-public class AuthService(HttpClient http, TokenStore tokenStore)
+public class AuthService(HttpClient http, TokenStore tokenStore, JwtAuthStateProvider authState)
 {
     public async Task<bool> LoginAsync(LoginRequest request)
     {
@@ -17,6 +17,13 @@ public class AuthService(HttpClient http, TokenStore tokenStore)
 
         var auth = await response.Content.ReadFromJsonAsync<AuthResponse>();
         await tokenStore.SetAsync(auth!.Token);
+        authState.NotifyChange();
         return true;
+    }
+
+    public async Task LogoutAsync()
+    {
+        await tokenStore.RemoveAsync();
+        authState.NotifyChange();
     }
 }
