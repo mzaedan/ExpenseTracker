@@ -21,6 +21,17 @@ public class AuthService(HttpClient http, TokenStore tokenStore, JwtAuthStatePro
         return true;
     }
 
+    public async Task<List<string>> RegisterAsync(RegisterRequest request)
+    {
+        var response = await http.PostAsJsonAsync("api/auth/register", request);
+
+        if (response.StatusCode == HttpStatusCode.BadRequest)
+        return await response.Content.ReadFromJsonAsync<List<string>>() ?? [];
+
+        response.EnsureSuccessStatusCode();
+        return [];
+    }
+
     public async Task LogoutAsync()
     {
         await tokenStore.RemoveAsync();

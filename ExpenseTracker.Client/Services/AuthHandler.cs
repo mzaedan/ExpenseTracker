@@ -1,8 +1,9 @@
 using System.Net.Http.Headers;
+using System.Net;
 
 namespace ExpenseTracker.Client.Services;
 
-public class AuthHandler(TokenStore tokenStore) : DelegatingHandler
+public class AuthHandler(TokenStore tokenStore, JwtAuthStateProvider authState) : DelegatingHandler
 {
     protected override async Task<HttpResponseMessage> SendAsync(
         HttpRequestMessage request, CancellationToken cancellationToken
@@ -15,6 +16,16 @@ public class AuthHandler(TokenStore tokenStore) : DelegatingHandler
             request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", token);
         }
 
-        return await base.SendAsync(request, cancellationToken);
+        var response = await base.SendAsync(request, cancellationToken);
+
+        if(response.StatusCode == HttpStatusCode.Unauthorized && !string.IsNullOrWhiteSpace(token))
+        {
+            await tokenStore.RemoveAsync();
+            authState.NotifyChange();
+        }
+
+        return response;
+
+
     }
 }
