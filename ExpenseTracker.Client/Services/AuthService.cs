@@ -17,6 +17,7 @@ public class AuthService(HttpClient http, TokenStore tokenStore, JwtAuthStatePro
 
         var auth = await response.Content.ReadFromJsonAsync<AuthResponse>();
         await tokenStore.SetAsync(auth!.Token);
+        await tokenStore.SetRefreshAsync(auth.RefreshToken);
         authState.NotifyChange();
         return true;
     }
@@ -34,7 +35,19 @@ public class AuthService(HttpClient http, TokenStore tokenStore, JwtAuthStatePro
 
     public async Task LogoutAsync()
     {
-        await tokenStore.RemoveAsync();
-        authState.NotifyChange();
+        var refresh = await tokenStore.GetRefreshAsync();
+        try
+        {
+            if (!string.IsNullOrWhiteSpace(refresh))
+            await http.PostAsJsonAsync("api/auth/logout", new RefreshRequest
+            {
+                RefreshToken = refresh
+            });
+        }
+        finally
+        {
+            await tokenStore.RemoveAsync();
+            authState.NotifyChange();
+        }
     }
 }

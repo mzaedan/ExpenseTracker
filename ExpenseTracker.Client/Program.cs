@@ -22,6 +22,7 @@ builder.Services.AddScoped(sp =>
     return new HttpClient(handler) { BaseAddress = new Uri(apiUrl) };
 });
 
+
 builder.Services.AddScoped<ICategoryService, CategoryService>();
 builder.Services.AddScoped<ITransactionService, TransactionService>();
 builder.Services.AddScoped<TokenStore>();
@@ -29,6 +30,15 @@ builder.Services.AddScoped<AuthService>();
 builder.Services.AddScoped<JwtAuthStateProvider>();
 builder.Services.AddScoped<AuthenticationStateProvider>(
     sp => sp.GetRequiredService<JwtAuthStateProvider>()
+);
+builder.Services.AddScoped(sp => 
+    new TokenRefresher(
+        new HttpClient
+        {
+            BaseAddress = new Uri(apiUrl)
+        },
+        sp.GetRequiredService<TokenStore>()
+    )   
 );
 
 

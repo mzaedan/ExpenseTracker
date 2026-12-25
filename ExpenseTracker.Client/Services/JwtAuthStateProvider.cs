@@ -4,7 +4,7 @@ using Microsoft.AspNetCore.Components.Authorization;
 
 namespace ExpenseTracker.Client.Services;
 
-public class JwtAuthStateProvider(TokenStore tokenStore) : AuthenticationStateProvider
+public class JwtAuthStateProvider(TokenStore tokenStore, TokenRefresher refresher) : AuthenticationStateProvider
 {
     private static readonly AuthenticationState Anonymous = 
     new(new ClaimsPrincipal(new ClaimsIdentity()));
@@ -12,19 +12,27 @@ public class JwtAuthStateProvider(TokenStore tokenStore) : AuthenticationStatePr
     public override async Task<AuthenticationState> GetAuthenticationStateAsync()
     {
         var token = await tokenStore.GetAsync();
-        if (string.IsNullOrWhiteSpace(token))
-        return Anonymous;
+        var claims = string.IsNullOrWhiteSpace(token) ? null : ParseClaims(token);
 
-        var claims = ParseClaims(token);
         if (claims is null || IsExpired(claims))
         {
-            await tokenStore.RemoveAsync();
-            return Anonymous;
+            try
+            {
+                token = await refresher.RefreshAsync(token);
+            }
+            catch (HttpRequestException)
+            {
+                return Anonymous; // API mati: token tetap disimpan
+            }
+
+            claims = token is null ? null : ParseClaims(token);
+            if (claims is null) return Anonymous;
         }
 
         var identity = new ClaimsIdentity(claims, "jwt", ClaimTypes.Email, ClaimTypes.Role);
 
         return new AuthenticationState(new ClaimsPrincipal(identity));
+       
     }
 
     public void NotifyChange() => 
