@@ -64,7 +64,7 @@ public class TransactionService : ITransactionService
         {
             UserId = userId,
             Amount = transactionRequest.Amount,
-            Date = transactionRequest.Date,
+            Date = transactionRequest.Date!.Value,
             CategoryId = transactionRequest.CategoryId,
             Description = transactionRequest.Description,
             Note = transactionRequest.Note
@@ -91,7 +91,7 @@ public class TransactionService : ITransactionService
         await EnsureCategoryExistAsync(userId, request.CategoryId);
 
         transaction.Amount = request.Amount;
-        transaction.Date = request.Date;
+        transaction.Date = request.Date!.Value;
         transaction.CategoryId = request.CategoryId;
         transaction.Description = request.Description;
         transaction.Note = request.Note;

@@ -14,7 +14,7 @@ public class CreateTransactionRequest
     public string? Note { get; set; }
 
     [Required]
-    public DateOnly Date { get; set; }
+    public DateOnly? Date { get; set; }
 
     [Range(1, int.MaxValue)]
     public int CategoryId { get; set; }
