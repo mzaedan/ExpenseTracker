@@ -42,7 +42,7 @@ public class CategoryService : ICategoryService
            Name = c.Name,
            Type = c.Type
        })
-       .FirstOrDefaultAsync(c => c.Id == id);
+       .FirstOrDefaultAsync();
    }
 
    public async Task<CategoryResponse> CreateCategoryAsync(string userId, CreateCategoryRequest request)
