@@ -1,4 +1,7 @@
 <Solution>
+  <Folder Name="/ExpenseTracker.Tests/">
+    <Project Path="ExpenseTracker.Tests/coding1.learnExpenseTracker.Tests.csproj" />
+  </Folder>
   <Project Path="ExpenseTracker.Api/ExpenseTracker.Api.csproj" />
   <Project Path="ExpenseTracker.Client/ExpenseTracker.Client.csproj" />
   <Project Path="ExpenseTracker.Shared/ExpenseTracker.Shared.csproj" />
