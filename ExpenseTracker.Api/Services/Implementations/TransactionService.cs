@@ -15,7 +15,7 @@ public class TransactionService : ITransactionService
         _context = context;
     }
 
-    public async Task<List<TransactionResponse>> GetAllAsync(string userId, DateOnly? from, DateOnly? to, int? categoryId, string search)
+    public async Task<List<TransactionResponse>> GetAllAsync(string userId, DateOnly? from, DateOnly? to, int? categoryId, string? search, int page, int pageSize)
     {
         var query = _context.Transactions
         .AsNoTracking()
@@ -44,9 +44,14 @@ public class TransactionService : ITransactionService
             query = query.Where(t => EF.Functions.ILike(t.Description, pattern));
         }
 
+        page = Math.Max(page, 1);
+        pageSize = Math.Clamp(pageSize, 1, 100);
+
         var transactions = await query
             .OrderByDescending(t => t.Date)
             .ThenByDescending(t => t.Id)
+            .Skip((page - 1) * pageSize)
+            .Take(pageSize)
             .ToListAsync();
 
         return transactions.Select(ToResponse).ToList();

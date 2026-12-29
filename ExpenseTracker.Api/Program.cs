@@ -11,6 +11,7 @@ using ExpenseTracker.Api.Exceptions;
 using ExpenseTracker.Api.Entities;
 using ExpenseTracker.Api.Services;
 using System.Reflection.Metadata;
+using System.Threading.RateLimiting;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -82,6 +83,19 @@ builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
     }
 );
 
+builder.Services.AddRateLimiter(o =>
+{
+    o.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
+    o.AddPolicy("auth", context => RateLimitPartition.GetFixedWindowLimiter(
+        context.Connection.RemoteIpAddress?.ToString() ?? "unknown",
+        _ => new FixedWindowRateLimiterOptions
+        {
+            PermitLimit = 5,
+            Window = TimeSpan.FromMinutes(1)
+        }
+    ));   
+});
+
 builder.Services.AddAuthorization();
 
 var app = builder.Build();
@@ -98,6 +112,8 @@ if (app.Environment.IsDevelopment())
 app.UseHttpsRedirection();
 
 app.UseCors("Client");
+
+app.UseRateLimiter();
 
 app.UseAuthentication();
 

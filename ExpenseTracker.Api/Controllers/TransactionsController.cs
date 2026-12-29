@@ -1,5 +1,6 @@
 using ExpenseTracker.Api.Services.Interfaces;
 using ExpenseTracker.Shared;
+using ExpenseTracker.Api.Exceptions;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using System.Security.Claims;
@@ -26,15 +27,18 @@ public class TransactionsController : ControllerBase
     ([FromQuery] DateOnly? from, 
     [FromQuery] DateOnly? to, 
     [FromQuery] int? categoryId,
-    [FromQuery] string? search)
+    [FromQuery] string? search,
+    [FromQuery] int page = 1,
+    [FromQuery] int pageSize = 20)
+    
 
     {
         if (from.HasValue && to.HasValue && from.Value > to.Value)
         {
-            return BadRequest("The 'from' date cannot be later than the 'to' date.");
+            throw new BadRequestException("Tanggal 'From' tidak boleh setelah to");
         }
 
-        return Ok(await _transactionService.GetAllAsync(UserId, from, to, categoryId, search));
+        return Ok(await _transactionService.GetAllAsync(UserId, from, to, categoryId, search, page, pageSize));
     }
 
 

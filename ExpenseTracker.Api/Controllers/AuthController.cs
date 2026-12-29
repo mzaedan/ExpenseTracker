@@ -6,13 +6,14 @@ using System.Security.Cryptography;
 using System.Text;
 using ExpenseTracker.Api.Data;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.AspNetCore.RateLimiting;
 
 namespace ExpenseTracker.Api.Controllers;
 
 [ApiController]
 [Route("api/[controller]")]
 
-public class AuthController(UserManager<AppUser> userManager, TokenService tokenService, AppDbContext db) : ControllerBase
+public class AuthController(UserManager<AppUser> userManager, TokenService tokenService, AppDbContext db, ILogger<AuthController> logger) : ControllerBase
 
 {
     [HttpPost("register")]
@@ -36,15 +37,18 @@ public class AuthController(UserManager<AppUser> userManager, TokenService token
     }
 
     [HttpPost("login")]
+    [EnableRateLimiting("auth")]
     public async Task<ActionResult<AuthResponse>> Login(LoginRequest request)
     {
         var user = await userManager.FindByEmailAsync(request.Email);
 
         if(user is null || !await userManager.CheckPasswordAsync(user, request.Password))
         {
+            logger.LogWarning("Login gagal untuk {Email}", request.Email);
             return Unauthorized(new { message = "Email atau Password Salah" });
         }
 
+        logger.LogInformation("Login Berhasil untuk User {userId}", user.Id);
         return Ok(await IssueTokensAsync(user));
     }
 
@@ -59,6 +63,8 @@ public class AuthController(UserManager<AppUser> userManager, TokenService token
        // Token yang sudah dipakai muncul lagi: kemungkinan dicuri, cabut semua
         if (stored.RevokedAt is not null)
         {
+            logger.LogWarning("Refresh Token yang sudah dicabut dipakai ulang untuk user {UserId}. Semua Token aktif user dicabut.", stored.UserId);
+
             await db.RefreshTokens
             .Where(r => r.UserId == stored.UserId && r.RevokedAt == null)
             .ExecuteUpdateAsync(s => s.SetProperty(r => r.RevokedAt, DateTime.UtcNow));

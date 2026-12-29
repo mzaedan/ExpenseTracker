@@ -4,7 +4,7 @@ namespace ExpenseTracker.Api.Services.Interfaces;
 
 public interface ITransactionService
 {
-   Task<List<TransactionResponse>> GetAllAsync(string userId, DateOnly? from, DateOnly? to, int? categoryId, string search);
+   Task<List<TransactionResponse>> GetAllAsync(string userId, DateOnly? from, DateOnly? to, int? categoryId, string? search, int page, int pageSize);
 
    Task<TransactionResponse?> GetTransactionByIdAsync(string userId, int id);
 

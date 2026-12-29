@@ -1,5 +1,6 @@
 using ExpenseTracker.Api.Services.Interfaces;
 using ExpenseTracker.Shared;
+using ExpenseTracker.Api.Exceptions;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using System.Security.Claims;
@@ -42,7 +43,7 @@ public class CategoriesController : ControllerBase
     {
         if (await _categoryService.NameExistsAsync(UserId, request.Name))
         {
-            return Conflict($"Kategori '{request.Name}' sudah ada.");
+           throw new ConflictException($"Kategori '{request.Name}' sudah ada");
         }
 
         var createdCategory = await _categoryService.CreateCategoryAsync(UserId, request);
@@ -54,7 +55,7 @@ public class CategoriesController : ControllerBase
     {
         if (await _categoryService.NameExistsAsync(UserId, request.Name, excludeId: id))
         {
-            return Conflict($"Kategori '{request.Name}' sudah ada.");
+            throw new ConflictException($"Kategori '{request.Name}' sudah ada");
         }
 
         var updatedCategory = await _categoryService.UpdateCategoryAsync(UserId, id, request);
