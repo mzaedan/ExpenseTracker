@@ -28,7 +28,7 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : IdentityDbCo
         modelBuilder.Entity<Transaction>(e =>
         {
             e.Property(t => t.Amount).HasColumnType("decimal(18,2)");
-            e.HasIndex(t => t.Date);
+            e.HasIndex(t => new { t.UserId, t.Date});
             e.HasOne(t => t.Category)
                 .WithMany()
                 .HasForeignKey(t => t.CategoryId)

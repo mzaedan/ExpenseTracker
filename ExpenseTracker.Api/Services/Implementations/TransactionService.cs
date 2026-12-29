@@ -15,7 +15,7 @@ public class TransactionService : ITransactionService
         _context = context;
     }
 
-    public async Task<List<TransactionResponse>> GetAllAsync(string userId, DateOnly? from, DateOnly? to, int? categoryId)
+    public async Task<List<TransactionResponse>> GetAllAsync(string userId, DateOnly? from, DateOnly? to, int? categoryId, string search)
     {
         var query = _context.Transactions
         .AsNoTracking()
@@ -36,6 +36,12 @@ public class TransactionService : ITransactionService
         if (categoryId.HasValue)
         {
             query = query.Where(t => t.CategoryId == categoryId.Value);
+        }
+
+        if (!string.IsNullOrWhiteSpace(search))
+        {
+            var pattern = $"%{search.Trim()}%";
+            query = query.Where(t => EF.Functions.ILike(t.Description, pattern));
         }
 
         var transactions = await query

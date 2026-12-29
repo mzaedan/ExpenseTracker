@@ -25,7 +25,8 @@ public class TransactionsController : ControllerBase
     public async Task<ActionResult<List<TransactionResponse>>> GetAll
     ([FromQuery] DateOnly? from, 
     [FromQuery] DateOnly? to, 
-    [FromQuery] int? categoryId)
+    [FromQuery] int? categoryId,
+    [FromQuery] string? search)
 
     {
         if (from.HasValue && to.HasValue && from.Value > to.Value)
@@ -33,7 +34,7 @@ public class TransactionsController : ControllerBase
             return BadRequest("The 'from' date cannot be later than the 'to' date.");
         }
 
-        return Ok(await _transactionService.GetAllAsync(UserId, from, to, categoryId));
+        return Ok(await _transactionService.GetAllAsync(UserId, from, to, categoryId, search));
     }
 
 
