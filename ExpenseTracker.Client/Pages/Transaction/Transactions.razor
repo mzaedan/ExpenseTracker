@@ -35,7 +35,7 @@
         </InputSelect>
     </div>
     <div class="col-md-3 d-flex align-items-end gap-2">
-        <button class="btn btn-outline-primary" @onclick="LoadTransactionsAsync">Terapkan</button>
+        <button class="btn btn-outline-primary" @onclick="ApplyFilterAsync">Terapkan</button>
         <button class="btn btn-outline-secondary" @onclick="ResetFilterAsync">Reset</button>
     </div>
 </div>
@@ -46,7 +46,7 @@
 }
 else if (transactions.Count == 0)
 {
-    <p>Belum ada transaksi.</p>
+    <p>@(currentPage == 1 ? "Belum ada Transaksi." : "Tidak ada Transaksi di Halaman ini")</p>
 }
 else
 {
@@ -80,6 +80,17 @@ else
         </tbody>
     </table>
 }
+    <div class="d-flex justify-content-between align-items-center mt-3">
+        <button class="btn btn-outline-secondary"
+                disabled = "@(currentPage <= 1)"
+                @onclick="PreviousPageAsync">
+                Sebelumnya
+        </button>
+        <span>halaman @currentPage</span>
+        <button class="btn btn-outline-secondary" disabled="@(!hasNextPage)" @onclick="NextPageAsync">
+            Berikutnya
+        </button>
+    </div>
 
 @code {
     private List<TransactionResponse>? transactions;
@@ -89,6 +100,9 @@ else
     private DateOnly? from;
     private DateOnly? to;
     private int categoryId; // 0 = semua kategori
+    private const int PageSize = 2;
+    private int currentPage = 1;
+    private bool hasNextPage;
 
     protected override async Task OnInitializedAsync()
     {
@@ -109,13 +123,32 @@ else
         try
         {
             errorMessage = null;
-            transactions = await TransactionService.GetTransactionsAsync(
-                from, to, categoryId == 0 ? null : categoryId);
+            int? filterCategoryId = categoryId == 0 ? null : categoryId;
+
+
+            var result = await TransactionService.GetTransactionsAsync(
+                from, to, 
+                filterCategoryId,
+                currentPage,
+                PageSize);
+            transactions = result;
+
+            if(result.Count < PageSize)
+            {
+                hasNextPage = false;
+            }
+            else
+            {
+                var nextPage = await TransactionService.GetTransactionsAsync(from,to, filterCategoryId, currentPage + 1, PageSize);
+
+                hasNextPage = nextPage.Count > 0;
+            }
         }
         catch (HttpRequestException ex)
         {
             errorMessage = ex.Message;
             transactions ??= [];
+            hasNextPage = false;
         }
     }
 
@@ -124,6 +157,7 @@ else
         from = null;
         to = null;
         categoryId = 0;
+        currentPage = 1;
         await LoadTransactionsAsync();
     }
 
@@ -141,11 +175,37 @@ else
         {
             errorMessage = null;
             await TransactionService.DeleteTransactionAsync(transaction.Id);
-            transactions?.Remove(transaction);
+            await LoadTransactionsAsync();
+
+            if (transactions is { Count: 0 } && currentPage > 1)
+            {
+                currentPage--;
+                await LoadTransactionsAsync();
+            }
         }
         catch (Exception ex) when (ex is ApplicationException or HttpRequestException)
         {
             errorMessage = ex.Message;
         }
+    }
+
+    private async Task ApplyFilterAsync()
+    {
+        currentPage = 1;
+        await LoadTransactionsAsync();
+    }
+
+    private async Task PreviousPageAsync()
+    {
+        if (currentPage <= 1) return;
+        currentPage--;
+        await LoadTransactionsAsync();
+    }
+
+    private async Task NextPageAsync()
+    {
+        if (!hasNextPage) return;
+        currentPage ++;
+        await LoadTransactionsAsync();
     }
 }

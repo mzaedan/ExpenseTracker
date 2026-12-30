@@ -5,7 +5,7 @@ namespace ExpenseTracker.Client.Services;
 
 public interface ITransactionService
 {
-    Task<List<TransactionResponse>> GetTransactionsAsync(DateOnly? from = null, DateOnly? to = null, int? categoryId = null);
+    Task<List<TransactionResponse>> GetTransactionsAsync(DateOnly? from = null, DateOnly? to = null, int? categoryId = null, int page =1, int pageSize = 20);
     Task<TransactionResponse?> GetTransactionByIdAsync(int id);
     Task CreateTransactionAsync(CreateTransactionRequest request);
     Task UpdateTransactionAsync(int id, UpdateTransactionRequest request);
@@ -23,15 +23,17 @@ public class TransactionService : ITransactionService
     }
 
     public async Task<List<TransactionResponse>> GetTransactionsAsync(
-        DateOnly? from = null, DateOnly? to = null, int? categoryId = null)
+        DateOnly? from = null, DateOnly? to = null, int? categoryId = null, int page = 1, int pageSize = 20)
     {
         // Rangkai query string hanya dari filter yang diisi: ?from=...&to=...&categoryId=...
         var query = new List<string>();
         if (from.HasValue) query.Add($"from={from.Value:yyyy-MM-dd}");
         if (to.HasValue) query.Add($"to={to.Value:yyyy-MM-dd}");
         if (categoryId.HasValue) query.Add($"categoryId={categoryId.Value}");
+        query.Add($"page={page}");
+        query.Add($"pageSize={pageSize}");
 
-        var url = query.Count > 0 ? $"{BaseUrl}?{string.Join("&", query)}" : BaseUrl;
+        var url = $"{BaseUrl}?{string.Join("&", query)}";
 
         var transactions = await _httpClient.GetFromJsonAsync<List<TransactionResponse>>(url);
         return transactions ?? [];
