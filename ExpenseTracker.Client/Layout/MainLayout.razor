@@ -2,27 +2,27 @@
 @inject AuthService Auth
 @inject NavigationManager Nav
 
-<div class="page">
-    <div class="sidebar">
+<div class="app-shell">
+    <aside class="sidebar">
         <NavMenu />
-    </div>
 
-    <main>
-        <div class="top-row px-4">
+        <div class="sidebar-footer">
             <AuthorizeView>
                 <Authorized>
-                    <span class="me-3">@(context.User.FindFirst("FullName")?.Value ?? context.User.Identity?.Name)</span>
-                    <button class="btn btn-sm btn-outline-danger" @onclick="LogoutAsync">Logout</button>
+                    <span class="user-name">
+                        @(context.User.FindFirst("FullName")?.Value ?? context.User.Identity?.Name)
+                    </span>
+                    <button class="logout-button" @onclick="LogoutAsync">Logout</button>
                 </Authorized>
                 <NotAuthorized>
                     <a href="login">Login</a>
                 </NotAuthorized>
             </AuthorizeView>
         </div>
+    </aside>
 
-        <article class="content px-4">
-            @Body
-        </article>
+    <main class="main-content">
+        @Body
     </main>
 </div>
 
