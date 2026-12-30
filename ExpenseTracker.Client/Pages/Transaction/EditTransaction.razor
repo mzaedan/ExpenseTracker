@@ -52,7 +52,8 @@ else
                     Amount = transaction.Amount,
                     Description = transaction.Description,
                     Date = transaction.Date,
-                    CategoryId = transaction.CategoryId
+                    CategoryId = transaction.CategoryId,
+                    Note = transaction.Note
                 };
             }
         }
@@ -78,7 +79,8 @@ else
                 Amount = request!.Amount,
                 Description = request.Description,
                 Date = request.Date,
-                CategoryId = request.CategoryId
+                CategoryId = request.CategoryId,
+                Note = request.Note
             };
 
             await TransactionService.UpdateTransactionAsync(Id, update);

@@ -21,6 +21,11 @@
     </div>
 
     <div class="mb-3">
+        <label class="form-label">Catatan</label>
+        <InputTextArea class="form-control" rows="3" @bind-Value="Model.Note" />
+    </div>
+
+    <div class="mb-3">
         <label class="form-label">Kategori</label>
         <InputSelect class="form-select" @bind-Value="Model.CategoryId">
             <option value="0">-- Pilih kategori --</option>
