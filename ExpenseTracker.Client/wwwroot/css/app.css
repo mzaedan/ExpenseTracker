@@ -1,5 +1,38 @@
+:root{
+    /* Teks & elemen gelap */
+    --ink-obsidian: #09090b;
+    --ink-graphite: #18181b;
+    --ink-iron: #3f3f46;
+    --ink-steel: #52525b;
+    --ink-fog: #71717a;
+
+    /* Garis */
+    --line-mist: #d4d4d8;
+    --line-cloud: #ececee;
+
+    /* Permukaan */
+    --surface-canvas: #f4f4f5;
+    --surface-card: #ffffff;
+
+    /* Status */
+    --status-danger: #dc2626;
+
+    /* Radius */
+    --radius-sm: 12px;
+    --radius-md: 14px;
+    --radius-lg: 36px;
+    --radius-pill:9999px;
+
+    --font-sans: "DM Sans", "Helvetica Neue", Arial, sans-serif;
+}
+
 html, body {
-    font-family: 'Helvetica Neue', Helvetica, Arial, sans-serif;
+    font-family: var(--font-sans);
+}
+
+body{
+    background-color: var(--surface-canvas);
+    color: var(--ink-graphite);
 }
 
 h1:focus {
