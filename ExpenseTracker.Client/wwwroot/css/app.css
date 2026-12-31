@@ -239,6 +239,14 @@ body{
 
 .table-scroll {overflow: auto;}
 
+
+@media (prefers-reduced-motion: reduce) {
+    .primary-button,
+    .action-button,
+    .filter-chip,
+    .pager-button { transition: none; }
+}
+
 @media (max-width: 640.98px)
 {
     .page-header { flex-wrap: wrap; }
