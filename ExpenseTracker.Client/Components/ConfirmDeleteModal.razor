@@ -1,0 +1,54 @@
+<div class="confirm-scrim" @onkeydown="HandleKeyDownAsync">
+    <div class="confirm-dialog" role="dialog" aria-modal="true" aria-labelledby="confirm-title" aria-describedby="confirm-message">
+        <div class="confirm-text">
+            <h2 id="confirm-title" class="confirm-title">
+                @Title
+            </h2>
+            <p id="confirm-message" class="confirm-message">
+                @Message
+            </p>
+        </div>
+        <div class="confirm-actions">
+            <button type="button" class="confirm-cancel" @ref="cancelButton"
+                    disabled="@IsBusy" @onclick="OnCancel">Batal</button>
+            <button type="button" class="confirm-delete"
+                    disabled="@IsBusy" @onclick="OnConfirm">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <polyline points="3 6 5 6 21 6" />
+                    <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2" />
+                    <line x1="10" y1="11" x2="10" y2="17" />
+                    <line x1="14" y1="11" x2="14" y2="17" />
+                </svg>
+                @ConfirmText
+            </button>
+        </div>
+    </div>
+</div>
+
+
+@code{
+    [Parameter, EditorRequired] public string Title { get; set; } = string.Empty;
+    [Parameter] public string Message { get; set; } = string.Empty;
+    [Parameter] public string ConfirmText { get; set; } = "Hapus";
+    [Parameter] public bool IsBusy { get; set; }
+    [Parameter] public EventCallback OnConfirm { get; set; }
+    [Parameter] public EventCallback OnCancel { get; set; }
+
+    private ElementReference cancelButton;
+
+    protected override async Task OnAfterRenderAsync(bool firstRander)
+    {
+        if(firstRander)
+        {
+            await cancelButton.FocusAsync();
+        }
+    }
+
+    private async Task HandleKeyDownAsync(KeyboardEventArgs e)
+    {
+        if (e.Key == "Escape" && !IsBusy)
+        {
+            await OnCancel.InvokeAsync();
+        }
+    }
+}

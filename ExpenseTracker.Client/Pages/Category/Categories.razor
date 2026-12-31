@@ -2,7 +2,6 @@
 @attribute [Authorize]
 @using ExpenseTracker.Shared
 @inject ICategoryService CategoryService
-@inject IJSRuntime JS
 
 <PageTitle>Kategori</PageTitle>
 
@@ -93,7 +92,7 @@
                                     </svg>
                                     Edit
                                     </a>
-                                    <button type="button" class="action-button action-button-danger" @onclick="() => DeleteAsync(category)">
+                                    <button type="button" class="action-button action-button-danger" @onclick="() => AskDelete(category)">
                                         <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                                             <polyline points="3 6 5 6 21 6" />
                                             <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2" />
@@ -141,9 +140,18 @@
             <p>Tidak ada Kategori yang Cocok</p>
         }
     }
-
-
 </section>
+
+@if (categoryToDelete != null)
+{
+    <ConfirmDeleteModal Title="@($"Hapus kategori “{categoryToDelete.Name}”?")"
+        Message="Kategori ini akan dihapus permanen dan tidak bisa dikembalikan."
+        ConfirmText="Hapus kategori"
+        IsBusy="isDeleting"
+        OnConfirm="ConfirmDeleteAsync"
+        OnCancel="CancelDelete" 
+    />
+}
 
 @code
 {
@@ -153,6 +161,8 @@
     private int IncomeCount => categories?.Count(c => c.Type == CategoryType.Income) ?? 0;
     private string searchText = string.Empty;
     private CategoryType? typeFilter;
+    private CategoryResponse? categoryToDelete;
+    private bool isDeleting;
     private const int PageSize = 10;
     private int currentPage = 1;
 
@@ -194,25 +204,36 @@
         }
     }
 
-    private async Task DeleteAsync(CategoryResponse category)
+    private void AskDelete(CategoryResponse category)
     {
-        var confirmed =  await JS.InvokeAsync<bool>(
-            "confirm", $"Hapus Kategori '{category.Name}'");
+        errorMessage =null;
+        categoryToDelete = category;
+    }
 
-        if(!confirmed)
-        {
-            return;
-        }
+    private void CancelDelete()
+    {
+        categoryToDelete = null;
+    }
+
+    private async Task ConfirmDeleteAsync()
+    {
+        if(categoryToDelete is null || isDeleting) return;
+        var category = categoryToDelete;
 
         try
         {
-            errorMessage = null;
+            isDeleting = true;
             await CategoryService.DeleteCategoryAsync(category.Id);
             categories?.Remove(category);
         }
         catch (Exception ex) when (ex is ApplicationException or HttpRequestException)
         {
             errorMessage = ex.Message;
+        }
+        finally
+        {
+            isDeleting =  false;
+            categoryToDelete = null;
         }
     }
 }
