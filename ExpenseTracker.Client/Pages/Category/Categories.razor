@@ -4,11 +4,23 @@
 @inject ICategoryService CategoryService
 @inject IJSRuntime JS
 
-<PageTitle>Categories</PageTitle>
+<PageTitle>Kategori</PageTitle>
 
-<h3>Categories</h3>
+<header class="page-header">
+    <div class="page-heading">
+        <h1 class="page-title">
+            Kategori
+        </h1>
+        @if (categories != null)
+        {
+            <p class="page-subtitle">
+                @categories.Count Kategori - @ExpenseCount Pengeluaran, @IncomeCount Pemasukan
+            </p>
+        }
+    </div>
+    <a href="categories/create" class="primary-button">Tambah Kategori</a>
+</header>
 
-<a href="categories/create" class="btn btn-primary mb-3">Tambah Kategori</a>
 
 @if (errorMessage != null)
 {
@@ -17,46 +29,150 @@
     </div>
 }
 
-@if (categories == null)
-{
-    <p><em>Loading...</em></p>
-}
-else if (categories.Count == 0)
-{
-    <p>No categories found.</p>
-}
-else
-{
-    <table class="table">
+<section class="card-panel">
+    @if (categories == null)
+    {
+        @if (errorMessage == null)
+        {
+            <p><em>Memuat...</em></p>
+        }
+    }else if (categories.Count == 0)
+    {
+        <p>Belum ada Kategori</p>
+    }
+    else
+    {
+        var filtered = FilteredCategories;
+
+        var paged = filtered.Skip((CurrentPage - 1)* PageSize).Take(PageSize).ToList();
+
+            <div class="toolbar">
+                <input type="search" class="search-input" placeholder="Cari Kategori..." aria-label="Cari Kategori" @bind="searchText" @bind:event="oninput" @bind:after="resetPage" />
+
+                <div class="filter-group">
+                    <button 
+                    type="button" 
+                    class="filter-chip @(typeFilter == null ? "active" : "")"
+                    @onclick="() => setFilter(null)">Semua</button>
+
+                    <button 
+                    type="button"
+                    class="filter-chip @(typeFilter == CategoryType.Expense ? "active" : "")"
+                    @onclick="() => setFilter(CategoryType.Expense)">Expense</button>
+
+                    <button
+                    type="button"
+                    class="filter-chip @(typeFilter == CategoryType.Income ? "active" : "")"
+                    @onclick="() => setFilter(CategoryType.Income)">Income</button>
+                </div>
+
+            </div>
+
+        <table class="data-table">
         <thead>
             <tr>
                 <th>Name</th>
-                <th>Description</th>
-                <th>Action</th>
+                <th>Type</th>
+                <th class="col-action">Action</th>
             </tr>
         </thead>
         <tbody>
-            @foreach (var category in categories)
+            @foreach (var category in paged)
             {
-                <tr>
-                    <td>@category.Name</td>
-                    <td>@category.Type</td>
+                var isIncome =category.Type == CategoryType.Income;
+                <tr @key="category.Id">
+                    <td class="cell-name">@category.Name</td>
                     <td>
-                        <a href="categories/edit/@category.Id" class="btn btn-sm btn-outline-primary">
+                        <span class="type-badge @(isIncome ? "type-badge-income" : "")">@category.Type</span>
+                    </td>
+                    <td>
+                        <div class="action-group">
+                            <a href="categories/edit/@category.Id" class="action-button">
+                            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                <path d="M17 3a2.828 2.828 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5L17 3z" />
+                            </svg>
                             Edit
-                        </a>
-                        <button class="btn btn-sm btn-outline-danger" @onclick="() => DeleteAsync(category)">Hapus</button>
+                            </a>
+                            <button type="button" class="action-button action-button-danger" @onclick="() => DeleteAsync(category)">
+                                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                    <polyline points="3 6 5 6 21 6" />
+                                    <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2" />
+                                    <line x1="10" y1="11" x2="10" y2="17" />
+                                    <line x1="14" y1="11" x2="14" y2="17" />
+                                </svg>
+                                Delete
+                            </button>
+                        </div>
                     </td>
                 </tr>
             }
         </tbody>
     </table>
-}
+
+    @if(filtered.Count > 0)
+        {
+            var first = (CurrentPage - 1) * PageSize + 1;
+            var last = first + paged.Count - 1;
+
+            <div class="table-footer">
+                <span class="table-info">Menampilkan @first-@last dari @filtered.Count Kategori</span>
+
+                <nav class="pager" aria-label="Halaman">
+                    <button type="button" class="pager-button" aria-label="Sebelumnya" disabled="@(CurrentPage == 1)"@onclick="() => currentPage = CurrentPage -1">&lt;</button>
+
+                    @for (var i = 1; i <= TotalPages; i++)
+                    {
+                        var pageNumber = i;
+                        <button type="button" class="pager-button @(pageNumber == CurrentPage ? "active" : "")"
+
+                        @onclick="() => currentPage = pageNumber">@pageNumber</button>
+                    }
+
+                    <button type="button" class="pager-button" aria-label="Berikutnya" disabled="@(CurrentPage == TotalPages)"
+                    @onclick="() => currentPage = CurrentPage + 1">&gt;</button>
+                </nav>
+            </div>
+        }
+
+    @if (filtered.Count == 0)
+        {
+            <p>Tidak ada Kategori yang Cocok</p>
+        }
+    }
+
+
+</section>
 
 @code
 {
     private List<CategoryResponse>? categories;
     private string? errorMessage;
+    private int ExpenseCount => categories?.Count(c => c.Type == CategoryType.Expense) ?? 0;
+    private int IncomeCount => categories?.Count(c => c.Type == CategoryType.Income) ?? 0;
+    private string searchText = string.Empty;
+    private CategoryType? typeFilter;
+    private const int PageSize = 10;
+    private int currentPage = 1;
+
+    private int TotalPages => Math.Max(1, (int)Math.Ceiling(FilteredCategories.Count / (double)PageSize));
+    private int CurrentPage => Math.Clamp(currentPage, 1, TotalPages);
+
+    private void setFilter(CategoryType? type)
+    {
+        typeFilter = type;
+        currentPage = 1;
+    }
+
+    private void resetPage()
+    {
+        currentPage = 1;
+    }
+
+    private List<CategoryResponse>FilteredCategories => categories?
+        .Where(c => typeFilter == null || c.Type == typeFilter)
+        .Where(c => c.Name.Contains(searchText.Trim(), StringComparison.OrdinalIgnoreCase))
+        .ToList() ?? [];
+
 
     protected override async Task OnInitializedAsync()
     {
