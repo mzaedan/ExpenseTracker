@@ -43,3 +43,20 @@
     border: 1px solid var(--line-mist);
     border-radius: var(--radius-sm);
 }
+
+@media (max-width: 640.98px)
+{
+    .app-shell {
+        flex-direction: column;
+    }
+
+    .sidebar{
+        width: 100%;
+        height: auto;
+        position: static;
+        gap: 12px;
+    }
+
+    .sidebar-footer { margin-top: 0; }
+    .main-content { padding: 16px; }
+}

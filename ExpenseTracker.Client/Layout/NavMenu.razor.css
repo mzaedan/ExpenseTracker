@@ -43,3 +43,8 @@
     color: var(--surface-card);
     font-weight: 500;
 }
+
+@media (max-width: 640.98px)
+{
+    .menu { flex-direction: row; }
+}
