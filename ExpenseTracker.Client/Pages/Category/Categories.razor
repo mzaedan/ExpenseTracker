@@ -121,13 +121,19 @@
                 <nav class="pager" aria-label="Halaman">
                     <button type="button" class="pager-button" aria-label="Sebelumnya" disabled="@(CurrentPage == 1)"@onclick="() => currentPage = CurrentPage -1">&lt;</button>
 
-                    @for (var i = 1; i <= TotalPages; i++)
+                    @foreach (var item in GetPageItems(CurrentPage, TotalPages))
                     {
-                        var pageNumber = i;
-                        <button type="button" class="pager-button @(pageNumber == CurrentPage ? "active" : "")"
-
-                        @onclick="() => currentPage = pageNumber">@pageNumber</button>
+                        if(item is int nomor)
+                        {
+                            <button type="button" class="pager-button pager-number @(nomor == CurrentPage ? "active" : "")" aria-current="@(nomor == CurrentPage ? "page" : null)" @onclick="() => currentPage = nomor">@nomor</button>
+                        }
+                        else
+                        {
+                            <span class="pager-ellipsis pager-number" aria-hidden="true">…</span>
+                        }
                     }
+
+                    <span class="pager-compact">@CurrentPage / @TotalPages</span>
 
                     <button type="button" class="pager-button" aria-label="Berikutnya" disabled="@(CurrentPage == TotalPages)"
                     @onclick="() => currentPage = CurrentPage + 1">&gt;</button>
@@ -235,6 +241,26 @@
             isDeleting =  false;
             categoryToDelete = null;
         }
+    }
+
+    private static List<int?> GetPageItems(int current, int total)
+    {
+        if (total <= 7)
+        {
+            return Enumerable.Range(1, total).Select(p => (int?)p).ToList();
+        }
+
+        if (current <= 4)
+        {
+            return [1, 2, 3, 4, 5, null, total];
+        }
+
+        if (current >= total -3)
+        {
+            return [1, null, total - 4, total - 3, total - 2, total - 1, total];
+        }
+
+        return [1, null, current - 1, current, current + 1, null, total];
     }
 }
 
