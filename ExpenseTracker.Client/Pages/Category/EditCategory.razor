@@ -4,7 +4,18 @@
 @inject NavigationManager Navigation
 
 <PageTitle>Edit Kategori</PageTitle>
-<h3>Edit Kategori</h3>
+
+<header class="page-header">
+    <div class="page-heading">
+        <nav class="breadcrumb-nav" aria-label="breadcrumb">
+            <a href="categories">Kategori</a>
+            <span aria-hidden="true">/</span>
+            <span class="breadcrumb-current" aria-current="page">Edit Kategori</span>
+        </nav>
+        <h1 class="page-title">Edit Kategori</h1>
+        <p class="page-subtitle">Ubah Nama atau Tipe Kategori Ini</p>
+    </div>
+</header>
 
 @if (errorMessage != null)
 {
@@ -13,12 +24,18 @@
 
 @if (isLoading)
 {
-    <p><em>Loading...</em></p>
+    <section class="card-panel form-panel">
+        <p><em>Memuat...</em></p>
+    </section>
 }
 else if (request == null)
 {
-    <p>Kategori tidak ditemukan</p>
-    <a href="categories" class="btn btn-secondary">Kembali</a>
+    <section class="card-panel form-panel">
+        <p>Kategori tidak ditemukan</p>
+        <div class="form-actions">
+            <a href="categories" class="secondary-button">Kembali</a>
+        </div>
+    </section>
 }
 else
 {
