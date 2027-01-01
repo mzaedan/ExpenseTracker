@@ -1,27 +1,47 @@
 @using ExpenseTracker.Shared
 
 @* Form bersama untuk Create dan Edit kategori *@
-<EditForm Model="Model" OnValidSubmit="OnValidSubmit">
+<EditForm Model="Model" OnValidSubmit="OnValidSubmit" class="card-panel form-panel">
     <DataAnnotationsValidator />
-    <ValidationSummary />
 
-    <div class="mb-3">
-        <label class="form-label">Nama</label>
-        <InputText class="form-control" @bind-Value="Model.Name" />
+    <div class="form-field">
+        <label class="field-label" for="category-name">Name</label>
+        <InputText id="category-name" class="text-input" @bind-Value="Model.Name" placeholder="Contoh: Makan & Minum" maxlength="40" autocomplete="off" aria-describedby="category-name-hint" />
+        <span id="category-name-hint" class="field-hint">Maksimal 40 Karakter</span>
+        <ValidationMessage For="() => Model.Name" />
     </div>
 
-    <div class="mb-3">
-        <label class="form-label">Tipe</label>
-        <InputSelect class="form-select" @bind-Value="Model.Type">
-            @foreach (var type in Enum.GetValues<CategoryType>())
-            {
-                <option value="@type">@type</option>
-            }
-        </InputSelect>
+    <div class="form-field" role="radiogroup" aria-labelledby="category-type-label">
+        <span id="category-type-label" class="field-label">Type</span>
+
+        <InputRadioGroup @bind-Value="Model.Type">
+            <div class="type-options">
+                <label class="type-option">
+                    <InputRadio class="type-radio" value="CategoryType.Expense" />
+                    <span class="type-text">
+                        <span class="field-label">Expense</span>
+                        <span class="field-hint">Uang Keluar, Seperti Belanja dan Tagihan</span>
+                    </span>
+                    
+                </label>
+
+                <label class="type-option">
+                    <InputRadio class="type-radio" Value="CategoryType.Income" />
+                    <span class="type-text">
+                        <span class="field-label">Income</span>
+                        <span class="field-hint">Uang Masuk, Seperti Gaji dan Bonus</span>
+                    </span>
+                </label>
+            </div>            
+        </InputRadioGroup>
     </div>
 
-    <button type="submit" class="btn btn-primary" disabled="@IsSaving">Simpan</button>
-    <a href="categories" class="btn btn-secondary">Batal</a>
+    <div class="form-actions">
+        <a href="categories" class="secondary-button">Batal</a>
+        <button type="submit" class="primary-button" disabled="@IsSaving">
+            @(IsSaving ? "Menyimpan..." : "Simpan Kategori")
+        </button>
+    </div>
 </EditForm>
 
 @code {
