@@ -159,6 +159,14 @@
     />
 }
 
+@if (conflictMessage != null)
+{
+    <NoticeModal Title="Kategori Masih Digunakan"
+        Message="@conflictMessage"
+        onClose="CloseNotice" />
+    
+}
+
 @code
 {
     private List<CategoryResponse>? categories;
@@ -168,6 +176,7 @@
     private string searchText = string.Empty;
     private CategoryType? typeFilter;
     private CategoryResponse? categoryToDelete;
+    private string? conflictMessage;
     private bool isDeleting;
     private const int PageSize = 10;
     private int currentPage = 1;
@@ -216,6 +225,11 @@
         categoryToDelete = category;
     }
 
+    private void CloseNotice()
+    {
+        conflictMessage = null;
+    }
+
     private void CancelDelete()
     {
         categoryToDelete = null;
@@ -231,6 +245,14 @@
             isDeleting = true;
             await CategoryService.DeleteCategoryAsync(category.Id);
             categories?.Remove(category);
+        }
+        catch (HttpRequestException ex) when (ex.StatusCode == System.Net.HttpStatusCode.Conflict)
+        {
+            conflictMessage = ex.Message;
+        }
+        catch (HttpRequestException ex) when (ex.StatusCode == System.Net.HttpStatusCode.NotFound)
+        {
+            errorMessage = "Kategori tidak ditemukan.";
         }
         catch (Exception ex) when (ex is ApplicationException or HttpRequestException)
         {

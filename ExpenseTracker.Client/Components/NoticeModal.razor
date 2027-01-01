@@ -1,0 +1,36 @@
+<div class="confirm-scrim" @onkeydown="">
+    <div class="confirm-dialog" role="dialog" aria-modal="true" aria-labelledby="notice-title" aria-describedby="notice-message">
+        <div class="confirm-text">
+            <h2 id="notice-title" class="confirm-title">
+                @Title
+            </h2>
+            <p id="notice-message" class="confirm-message">
+                @Message
+            </p>
+        </div>
+        <div class="confirm-actions">
+            <button type="button" class="primary-button" @ref="closeButton" @onclick="onClose">Tutup</button>
+        </div>
+    </div>
+</div>
+
+@code{
+    [Parameter, EditorRequired] public string Title { get; set; } = string.Empty;
+    [Parameter] public string Message { get; set; } = string.Empty;
+    [Parameter] public EventCallback OnClose { get; set; }
+
+    private ElementReference closeButton;
+
+    protected override async Task OnAfterRenderAsync(bool firstRander)
+    {
+        if(firstRander)
+        {
+            await closeButton.FocusAsync();
+        }
+    }
+
+    private async Task onClose()
+    {
+        await OnClose.InvokeAsync();
+    }
+}

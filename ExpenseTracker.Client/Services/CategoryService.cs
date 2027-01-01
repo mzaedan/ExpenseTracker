@@ -1,5 +1,6 @@
 using System.Net.Http.Json;
 using ExpenseTracker.Shared;
+using System.Net;
 
 namespace ExpenseTracker.Client.Services;
 
@@ -17,6 +18,7 @@ public class CategoryService : ICategoryService
 {
     private const string BaseUrl = "api/categories";
     private readonly HttpClient _httpClient;
+    private record ApiProblem(string? Detail);
 
     public CategoryService(HttpClient httpClient)
     {
@@ -58,6 +60,15 @@ public class CategoryService : ICategoryService
         if (response.IsSuccessStatusCode)
         {
            return;
+        }
+        
+        if (response.StatusCode == HttpStatusCode.Conflict)
+        {
+            var problem = await response.Content.ReadFromJsonAsync<ApiProblem>();
+            throw new HttpRequestException(
+                problem?.Detail ?? "Permintaan tidak dapat diproses.",
+                inner: null,
+                statusCode: response.StatusCode);
         }
 
         var errorMassage = await response.Content.ReadAsStringAsync();
